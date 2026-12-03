@@ -1,0 +1,26 @@
+name: Problem
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: status
+    attributes:
+      label: Text from the status menu
+      description: Tap the status line, then select and copy the problem text. Please don't paste tokens or private memo content.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Go Memos (status menu → About), Memos server, Android
+      placeholder: "Go Memos 1.0.0-beta.1 · Memos 0.31.0 · Android 14"
+    validations: { required: true }
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model

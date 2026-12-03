@@ -1,0 +1,24 @@
+Go Memos
+Copyright (c) 2026 carterfalls. Licensed under the MIT License (see LICENSE).
+
+Go Memos is an independent project and is not affiliated with or endorsed by the Memos project.
+
+Memos (https://github.com/usememos/memos), Copyright (c) the Memos authors, MIT License.
+The app downloads official Memos release builds at runtime; Memos is not included in this
+repository or in the APK.
+
+Included in the APK:
+
+- Go time-zone database (app/src/main/assets/zoneinfo.zip), from the Go distribution
+  (https://go.dev), Copyright (c) The Go Authors, BSD 3-Clause License. It contains data from
+  the IANA Time Zone Database, which is in the public domain.
+- AndroidX and Jetpack Compose libraries, Copyright The Android Open Source Project,
+  Apache License 2.0.
+- Kotlin standard library, kotlinx.coroutines and kotlinx.serialization, Copyright JetBrains s.r.o.
+  and contributors, Apache License 2.0.
+- OkHttp and Okio, Copyright Square, Inc., Apache License 2.0.
+- Guava ListenableFuture (used by AndroidX WorkManager), Copyright The Guava Authors, Apache License 2.0.
+- JetBrains Java Annotations, Copyright JetBrains s.r.o., Apache License 2.0.
+
+The Apache License 2.0 is available at https://www.apache.org/licenses/LICENSE-2.0 and the
+BSD 3-Clause License of Go at https://go.dev/LICENSE.

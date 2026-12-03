@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cleartext is permitted at the platform level because Android cannot express
+     IP ranges here. The app itself refuses plain HTTP to anything except LAN and
+     Tailscale addresses (ServerIdentity.isAllowedUrl). System CAs only. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors><certificates src="system"/></trust-anchors>
+    </base-config>
+</network-security-config>

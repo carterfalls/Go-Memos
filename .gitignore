@@ -1,0 +1,10 @@
+build/
+.gradle/
+.kotlin/
+*.db
+local.properties
+*.jks
+*.keystore
+signing.properties
+.test-servers/
+*.apk

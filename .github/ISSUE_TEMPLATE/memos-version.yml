@@ -1,0 +1,21 @@
+name: New Memos version not supported
+description: The app says a Memos version is not supported, or syncing paused after a server update
+labels: [memos-version]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Memos version on your server
+      placeholder: "0.32.0"
+    validations: { required: true }
+  - type: textarea
+    id: message
+    attributes:
+      label: Message shown by the app
+      description: From the status line or the status menu.
+      render: text
+    validations: { required: true }
+  - type: input
+    id: app
+    attributes:
+      label: Go Memos version

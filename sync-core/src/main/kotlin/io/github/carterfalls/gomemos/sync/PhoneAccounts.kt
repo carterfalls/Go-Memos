@@ -23,6 +23,7 @@ class PhoneAccounts(
     fun admin(): HttpMemosApi = tokens.get(ADMIN_KEY)?.let { HttpMemosApi(phoneUrl, it) } ?: mine
 
     /** Gives the signed-in account the same server-wide role as on the server. */
+    @Synchronized
     fun alignRole(serverRole: String) {
         val current = mine.currentRole()
         if (current == serverRole) return
@@ -38,7 +39,11 @@ class PhoneAccounts(
         }
     }
 
-    /** The phone account for [username]: the signed-in account, or a stand-in created on first use. */
+    /**
+     * The phone account for [username]: the signed-in account, or a stand-in created on first use.
+     * Synchronized: parallel copies of a new member's memos must not create the account twice.
+     */
+    @Synchronized
     fun forUser(username: String): HttpMemosApi {
         if (username == me) return mine
         tokens.get("standin:$username")?.let { return HttpMemosApi(phoneUrl, it) }

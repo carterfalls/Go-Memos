@@ -57,6 +57,7 @@ class MutableClock(var instant: Instant = Instant.parse("2026-11-24T12:00:00Z"))
  * 409 on a repeated create ID, 404 after delete, and updateTime changing only
  * when the client asks for it (content edits from this client do).
  */
+/** Thread-safe like a real server: the sync copies several memos in parallel. */
 class FakeMemosApi(private val clock: MutableClock) : MemosApi {
     val memos = linkedMapOf<String, ServerMemo>()
     var offline = false
@@ -75,20 +76,20 @@ class FakeMemosApi(private val clock: MutableClock) : MemosApi {
 
     var currentUser = "users/me"
 
-    fun seed(id: String, content: String, state: String = "NORMAL", pinned: Boolean = false, create: String = "2020-01-01T00:00:00Z",
+    @Synchronized fun seed(id: String, content: String, state: String = "NORMAL", pinned: Boolean = false, create: String = "2020-01-01T00:00:00Z",
              creator: String = currentUser, visibility: String = "PRIVATE", space: String = "") {
         memos[id] = ServerMemo(id, content, pinned, state, visibility, create, create, emptyList(), creator = creator, space = space)
     }
 
     /** An edit made elsewhere (web UI with update_time, or an API client without). */
-    fun editElsewhere(id: String, content: String? = null, pinned: Boolean? = null, state: String? = null, bumpTime: Boolean = false) {
+    @Synchronized fun editElsewhere(id: String, content: String? = null, pinned: Boolean? = null, state: String? = null, bumpTime: Boolean = false) {
         val m = memos.getValue(id)
         memos[id] = m.copy(content = content ?: m.content, pinned = pinned ?: m.pinned, state = state ?: m.state,
             tags = emptyList(), updateTime = if (bumpTime) now() else m.updateTime)
     }
 
     /** Like Memos: lists the caller's memos plus other accounts' PUBLIC/PROTECTED ones, unless filtered by creator. */
-    override fun listMemos(state: String, pageToken: String, pageSize: Int, creator: String?, space: String?): MemoPage {
+    @Synchronized override fun listMemos(state: String, pageToken: String, pageSize: Int, creator: String?, space: String?): MemoPage {
         gate()
         val all = memos.values.filter { it.state == state && (it.creator == currentUser || it.visibility != "PRIVATE") }
             .filter { creator == null || it.creator == creator }.filter { space == null || it.space == space }.sortedWith(compareByDescending<ServerMemo> { it.pinned }.thenByDescending { it.createTime })
@@ -98,16 +99,16 @@ class FakeMemosApi(private val clock: MutableClock) : MemosApi {
         return MemoPage(page, next)
     }
 
-    override fun getMemo(id: String): ServerMemo? { gate(); return memos[id] }
+    @Synchronized override fun getMemo(id: String): ServerMemo? { gate(); return memos[id] }
 
     /** Attachment files by ID, and which memo each is linked to. */
     val files = linkedMapOf<String, Pair<AttachmentRef, ByteArray?>>()
 
-    fun seedFile(id: String, filename: String = "$id.png", bytes: ByteArray = id.toByteArray(), type: String = "image/png") {
+    @Synchronized fun seedFile(id: String, filename: String = "$id.png", bytes: ByteArray = id.toByteArray(), type: String = "image/png") {
         files[id] = AttachmentRef(id, filename, type, size = bytes.size.toLong()) to bytes
     }
 
-    fun attach(memoId: String, vararg ids: String) {
+    @Synchronized fun attach(memoId: String, vararg ids: String) {
         val m = memos.getValue(memoId); memos[memoId] = m.copy(attachments = ids.map { files.getValue(it).first })
     }
 
@@ -118,7 +119,7 @@ class FakeMemosApi(private val clock: MutableClock) : MemosApi {
         }
     }
 
-    override fun createMemo(id: String, content: String, visibility: String, pinned: Boolean, createTime: String,
+    @Synchronized override fun createMemo(id: String, content: String, visibility: String, pinned: Boolean, createTime: String,
                             attachmentIds: List<String>, space: String?): CreateResult {
         gate()
         if (id in memos) return CreateResult.AlreadyExists
@@ -131,7 +132,7 @@ class FakeMemosApi(private val clock: MutableClock) : MemosApi {
         return CreateResult.Created(m)
     }
 
-    override fun updateMemo(id: String, patch: MemoPatch): ServerMemo {
+    @Synchronized override fun updateMemo(id: String, patch: MemoPatch): ServerMemo {
         gate()
         val m = memos[id] ?: throw ApiException(404, "not found")
         patch.content?.let { checkImages(it, m.attachments.map { a -> a.id }) }
@@ -144,12 +145,12 @@ class FakeMemosApi(private val clock: MutableClock) : MemosApi {
         return u
     }
 
-    override fun deleteMemo(id: String) { gate(); memos.remove(id) }
+    @Synchronized override fun deleteMemo(id: String) { gate(); memos.remove(id) }
 
-    override fun attachmentExists(id: String): Boolean { gate(); return id in files }
-    override fun downloadAttachment(a: AttachmentRef): ByteArray { gate(); return files[a.id]?.second ?: throw ApiException(404, "no file") }
-    override fun createAttachment(a: AttachmentRef, content: ByteArray?) { gate(); files.putIfAbsent(a.id, a to content) }
-    override fun setMemoAttachments(memoId: String, attachmentIds: List<String>) {
+    @Synchronized override fun attachmentExists(id: String): Boolean { gate(); return id in files }
+    @Synchronized override fun downloadAttachment(a: AttachmentRef): ByteArray { gate(); return files[a.id]?.second ?: throw ApiException(404, "no file") }
+    @Synchronized override fun createAttachment(a: AttachmentRef, content: ByteArray?) { gate(); files.putIfAbsent(a.id, a to content) }
+    @Synchronized override fun setMemoAttachments(memoId: String, attachmentIds: List<String>) {
         gate()
         val m = memos[memoId] ?: throw ApiException(404, "not found")
         checkImages(m.content, attachmentIds)
